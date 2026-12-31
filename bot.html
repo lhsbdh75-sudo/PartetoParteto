@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -52,13 +53,13 @@
         <h1>🤖 لوحة الروبوت الإداري — بارتيتو</h1>
         <p class="muted">خاص بمالك الموقع فقط</p>
       </div>
-      <a class="btn btn-ghost btn-sm" href="./index.html">الرجوع للموقع</a>
+      <a class="btn btn-ghost btn-sm" href="./">الرجوع للموقع</a>
     </div>
 
     <div id="deniedBox" class="card hidden">
       <h3 style="margin-bottom:8px;">دخول غير مصرح</h3>
       <p class="muted">لازم تسجّل دخول الأول بحساب المالك من الموقع الرئيسي وبعدين تفتح الصفحة دي.</p>
-      <div class="actions"><a class="btn" href="./index.html">فتح الموقع الرئيسي</a></div>
+      <div class="actions"><a class="btn" href="./">فتح الموقع الرئيسي</a></div>
     </div>
 
     <div id="loadingBox" class="card">
@@ -144,7 +145,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add("hidden"), 3200);
+      toast._t = setTimeout(() => el.classList.add("hidden"), 3800);
     }
 
     function esc(s) {
@@ -249,19 +250,11 @@
       btn.disabled = true;
       btn.textContent = "جاري الفحص...";
       try {
-        const { data: { session } } = await db.auth.getSession();
-        const res = await fetch(`${SUPABASE_URL}/functions/v1/parteto-admin-bot`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`
-          },
-          body: JSON.stringify({})
-        });
-        const out = await res.json();
-        if (!res.ok) throw new Error(out.error || "تعذر تشغيل الروبوت");
-        if (out.skipped) toast(out.message || "الروبوت مغلق حالياً");
-        else toast(`تم فحص ${out.processed || 0} عنصر بنجاح`);
+        const { data: out, error } = await db.functions.invoke("parteto-admin-bot", { body: {} });
+        if (error) throw new Error(error.message || "تعذر تشغيل الروبوت");
+        if (out?.error) throw new Error(out.error);
+        if (out?.skipped) toast(out.message || "الروبوت مغلق حالياً");
+        else toast(`تم فحص ${out?.processed || 0} عنصر بنجاح`);
         await loadAll();
       } catch (e) {
         toast(e.message || "حدث خطأ أثناء تشغيل الروبوت");
@@ -274,4 +267,4 @@
     loadAll();
   </script>
 </body>
-</html>
+</html> 
