@@ -43,6 +43,9 @@
     .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
     .log-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px; background: rgba(255,255,255,0.02); }
     .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .result-box { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 0.86rem; line-height: 1.5; word-break: break-word; border: 1px solid var(--border); background: rgba(0,0,0,0.28); }
+    .result-err { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    .result-ok { border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
     .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid var(--border); color: #fff; padding: 10px 18px; border-radius: 12px; font-weight: 700; z-index: 999; max-width: 92vw; text-align: center; }
   </style>
 </head>
@@ -79,6 +82,7 @@
           <button id="toggleBotBtn" class="btn btn-success" style="flex:1;">تشغيل الروبوت</button>
           <button id="runNowBtn" class="btn" style="flex:1;">⚡ شغّل المراجعة الآن</button>
         </div>
+        <div id="runResult" class="result-box hidden"></div>
         <div style="margin-top:12px;">
           <span class="badge badge-lock">🔒 السحب والإيداع: مقفول على المالك فقط دائماً</span>
         </div>
@@ -145,7 +149,13 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add("hidden"), 3800);
+      toast._t = setTimeout(() => el.classList.add("hidden"), 5000);
+    }
+
+    function showRunResult(msg, isError) {
+      const box = document.getElementById("runResult");
+      box.textContent = msg;
+      box.className = "result-box " + (isError ? "result-err" : "result-ok");
     }
 
     function esc(s) {
@@ -249,15 +259,33 @@
       const btn = document.getElementById("runNowBtn");
       btn.disabled = true;
       btn.textContent = "جاري الفحص...";
+      document.getElementById("runResult").classList.add("hidden");
       try {
         const { data: out, error } = await db.functions.invoke("parteto-admin-bot", { body: {} });
-        if (error) throw new Error(error.message || "تعذر تشغيل الروبوت");
+        if (error) {
+          let detail = error.message || "تعذر تشغيل الروبوت";
+          if (error.context && typeof error.context.text === "function") {
+            const raw = await error.context.text().catch(() => "");
+            if (raw) {
+              try {
+                const parsed = JSON.parse(raw);
+                detail = parsed.error || parsed.message || raw;
+              } catch {
+                detail = raw;
+              }
+            }
+          }
+          throw new Error(detail);
+        }
         if (out?.error) throw new Error(out.error);
-        if (out?.skipped) toast(out.message || "الروبوت مغلق حالياً");
-        else toast(`تم فحص ${out?.processed || 0} عنصر بنجاح`);
+        const msg = out?.skipped ? (out.message || "الروبوت مغلق حالياً") : `تم فحص ${out?.processed || 0} عنصر بنجاح ✅`;
+        showRunResult(msg, false);
+        toast(msg);
         await loadAll();
       } catch (e) {
-        toast(e.message || "حدث خطأ أثناء تشغيل الروبوت");
+        const msg = e.message || "حدث خطأ أثناء تشغيل الروبوت";
+        showRunResult("خطأ من الروبوت: " + msg, true);
+        toast(msg);
       } finally {
         btn.disabled = false;
         btn.textContent = "⚡ شغّل المراجعة الآن";
@@ -267,4 +295,4 @@
     loadAll();
   </script>
 </body>
-</html> 
+</html>
