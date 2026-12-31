@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الروبوت الإداري | بارتيتو</title>
+  <style>
+    :root {
+      --bg: #0f0a1a;
+      --card: #1a122b;
+      --border: rgba(255,255,255,0.12);
+      --text: #f8fafc;
+      --muted: #a1a1aa;
+      --primary: #8b5cf6;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .top h1 { font-size: 1.25rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .badge-on { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    .badge-off { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-lock { background: rgba(245,158,11,0.18); color: #fde68a; border: 1px solid rgba(245,158,11,0.4); }
+    .btn { border: none; border-radius: 12px; padding: 11px 16px; font-weight: 700; cursor: pointer; font-size: 0.92rem; color: #fff; background: var(--primary); transition: opacity 0.15s; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 10px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .row:last-child { border-bottom: none; }
+    .switch { width: 52px; height: 28px; accent-color: var(--success); cursor: pointer; }
+    textarea, input[type="number"] { width: 100%; background: rgba(0,0,0,0.28); border: 1px solid var(--border); border-radius: 10px; color: var(--text); padding: 10px; font-size: 0.92rem; margin-top: 6px; }
+    label { font-size: 0.9rem; color: var(--text); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 0.83rem; }
+    .hidden { display: none !important; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .log-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px; background: rgba(255,255,255,0.02); }
+    .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid var(--border); color: #fff; padding: 10px 18px; border-radius: 12px; font-weight: 700; z-index: 999; max-width: 92vw; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>🤖 لوحة الروبوت الإداري — بارتيتو</h1>
+        <p class="muted">خاص بمالك الموقع فقط</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="./index.html">الرجوع للموقع</a>
+    </div>
+
+    <div id="deniedBox" class="card hidden">
+      <h3 style="margin-bottom:8px;">دخول غير مصرح</h3>
+      <p class="muted">لازم تسجّل دخول الأول بحساب المالك من الموقع الرئيسي وبعدين تفتح الصفحة دي.</p>
+      <div class="actions"><a class="btn" href="./index.html">فتح الموقع الرئيسي</a></div>
+    </div>
+
+    <div id="loadingBox" class="card">
+      <p class="muted">جاري التحقق من صلاحية المالك...</p>
+    </div>
+
+    <div id="botPanel" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <strong>حالة الروبوت</strong>
+            <div class="muted" id="statusSub">مغلق — كل المراجعات يدوية عندك</div>
+          </div>
+          <span id="statusBadge" class="badge badge-off">مغلق (OFF)</span>
+        </div>
+        <div class="actions">
+          <button id="toggleBotBtn" class="btn btn-success" style="flex:1;">تشغيل الروبوت</button>
+          <button id="runNowBtn" class="btn" style="flex:1;">⚡ شغّل المراجعة الآن</button>
+        </div>
+        <div style="margin-top:12px;">
+          <span class="badge badge-lock">🔒 السحب والإيداع: مقفول على المالك فقط دائماً</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:10px;">إعدادات وقواعد الروبوت</h3>
+        <div class="row">
+          <div>
+            <strong>تنفيذ تلقائي للقرارات الواضحة</strong>
+            <div class="muted">لو مقفول: الروبوت يقترح فقط ويسيب القرار ليك</div>
+          </div>
+          <input id="autoExec" type="checkbox" class="switch" />
+        </div>
+        <div class="row">
+          <div>
+            <strong>مراجعة إثباتات المهام (السكرين شوت)</strong>
+            <div class="muted">يكشف الصور المكررة ويفحص دليل التنفيذ بالذكاء الاصطناعي</div>
+          </div>
+          <input id="checkProofs" type="checkbox" class="switch" />
+        </div>
+        <div class="row">
+          <div>
+            <strong>مراجعة طلبات إضافة المهام</strong>
+            <div class="muted">يفحص الرابط والوصف والميزانية قبل النشر</div>
+          </div>
+          <input id="checkTaskReqs" type="checkbox" class="switch" />
+        </div>
+        <div style="margin-top:10px;">
+          <label for="minConf">أقل نسبة ثقة للتنفيذ التلقائي (من 0.50 إلى 1.00)</label>
+          <input id="minConf" type="number" min="0.5" max="1" step="0.05" value="0.85" />
+        </div>
+        <div style="margin-top:12px;">
+          <label for="rulesInput">قواعدك وتعليماتك للروبوت</label>
+          <textarea id="rulesInput" rows="4" placeholder="مثال: لمهام تليجرام لازم يظهر اسم القناة وكلمة مشترك..."></textarea>
+        </div>
+        <div class="actions">
+          <button id="saveSettingsBtn" class="btn btn-success" style="width:100%;">حفظ الإعدادات</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <h3>سجل قرارات الروبوت</h3>
+          <button id="refreshLogsBtn" class="btn btn-ghost btn-sm">تحديث</button>
+        </div>
+        <div id="logsBox" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script>
+    const SUPABASE_URL = "https://vmvdifiskmxijxawakap.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_HVAdzETjjwU7FKRo7JdLAA_5S8X2w6p";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let settings = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function fmtDate(d) {
+      return d ? new Date(d).toLocaleString("ar-EG", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
+    }
+
+    function renderSettings() {
+      if (!settings) return;
+      const on = Boolean(settings.enabled);
+      const badge = document.getElementById("statusBadge");
+      badge.textContent = on ? "مفتوح (ON)" : "مغلق (OFF)";
+      badge.className = "badge " + (on ? "badge-on" : "badge-off");
+      document.getElementById("statusSub").textContent = on
+        ? (settings.auto_execute ? "شغال — بينفذ القرارات الواضحة تلقائياً" : "شغال — وضع اقتراح ومراقبة فقط")
+        : "مغلق — كل المراجعات يدوية عندك";
+      const btn = document.getElementById("toggleBotBtn");
+      btn.textContent = on ? "إيقاف الروبوت (مغلق)" : "تشغيل الروبوت (مفتوح)";
+      btn.className = "btn " + (on ? "btn-danger" : "btn-success");
+      document.getElementById("autoExec").checked = Boolean(settings.auto_execute);
+      document.getElementById("checkProofs").checked = Boolean(settings.check_proofs);
+      document.getElementById("checkTaskReqs").checked = Boolean(settings.check_task_requests);
+      document.getElementById("minConf").value = settings.min_confidence ?? 0.85;
+      document.getElementById("rulesInput").value = settings.rules || "";
+    }
+
+    function decisionLabel(d) {
+      if (d === "approved") return '<span class="badge badge-on">مقبول</span>';
+      if (d === "rejected") return '<span class="badge badge-off">مرفوض</span>';
+      return '<span class="badge badge-lock">يحتاج مراجعتك</span>';
+    }
+
+    async function loadAll() {
+      const { data: { session } } = await db.auth.getSession();
+      document.getElementById("loadingBox").classList.add("hidden");
+      if (!session) { document.getElementById("deniedBox").classList.remove("hidden"); return; }
+
+      const { data: prof } = await db.from("profiles").select("is_owner").eq("id", session.user.id).single();
+      if (!prof?.is_owner) { document.getElementById("deniedBox").classList.remove("hidden"); return; }
+
+      document.getElementById("botPanel").classList.remove("hidden");
+      const [{ data: st, error: stErr }, { data: logs, error: lgErr }] = await Promise.all([
+        db.from("bot_settings").select("*").eq("id", 1).single(),
+        db.from("bot_logs").select("*").order("created_at", { ascending: false }).limit(50)
+      ]);
+      if (stErr || lgErr) { toast("تعذر تحميل بيانات الروبوت — تأكد من تشغيل ملف SQL للروبوت"); return; }
+      settings = st;
+      renderSettings();
+
+      const box = document.getElementById("logsBox");
+      if (!logs || !logs.length) {
+        box.innerHTML = '<p class="muted">لا توجد قرارات مسجلة للروبوت بعد.</p>';
+        return;
+      }
+      box.innerHTML = logs.map(l => `
+        <div class="log-item">
+          <div class="log-head">
+            <strong>${l.target_type === "proof" ? "إثبات مهمة" : "طلب إضافة مهمة"} • ${fmtDate(l.created_at)}</strong>
+            ${decisionLabel(l.decision)}
+          </div>
+          <div class="muted" style="margin-top:6px;">السبب: ${esc(l.reason)}</div>
+          <div class="muted" style="margin-top:4px;">الثقة: ${Math.round((Number(l.confidence)||0)*100)}% • ${l.applied ? "تم التطبيق تلقائياً" : "اقتراح فقط لم يُطبّق"}${l.owner_override ? ` • رأيك: ${l.owner_override === "approved" ? "صح ✅" : "غلط ❌"}` : ""}</div>
+          <div class="actions" style="margin-top:8px;">
+            <button class="btn btn-success btn-sm" onclick="markOverride('${l.id}','approved')">قرار صح ✅</button>
+            <button class="btn btn-danger btn-sm" onclick="markOverride('${l.id}','rejected')">قرار غلط ❌</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function saveSettings(newEnabled) {
+      const payload = {
+        p_enabled: typeof newEnabled === "boolean" ? newEnabled : Boolean(settings?.enabled),
+        p_auto_execute: document.getElementById("autoExec").checked,
+        p_check_proofs: document.getElementById("checkProofs").checked,
+        p_check_task_requests: document.getElementById("checkTaskReqs").checked,
+        p_min_confidence: Number(document.getElementById("minConf").value) || 0.85,
+        p_rules: document.getElementById("rulesInput").value
+      };
+      const { data, error } = await db.rpc("update_bot_settings", payload);
+      if (error) { toast(error.message); return; }
+      settings = data;
+      renderSettings();
+      toast(settings.enabled ? "تم تشغيل الروبوت وحفظ الإعدادات" : "تم إغلاق الروبوت وحفظ الإعدادات");
+    }
+
+    async function markOverride(id, status) {
+      const { error } = await db.rpc("mark_bot_override", { p_log_id: id, p_override: status });
+      if (error) { toast(error.message); return; }
+      toast("تم تسجيل تقييمك لقرار الروبوت");
+      loadAll();
+    }
+
+    document.getElementById("toggleBotBtn").addEventListener("click", () => saveSettings(!settings?.enabled));
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => saveSettings());
+    document.getElementById("refreshLogsBtn").addEventListener("click", loadAll);
+    document.getElementById("runNowBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("runNowBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الفحص...";
+      try {
+        const { data: { session } } = await db.auth.getSession();
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/parteto-admin-bot`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({})
+        });
+        const out = await res.json();
+        if (!res.ok) throw new Error(out.error || "تعذر تشغيل الروبوت");
+        if (out.skipped) toast(out.message || "الروبوت مغلق حالياً");
+        else toast(`تم فحص ${out.processed || 0} عنصر بنجاح`);
+        await loadAll();
+      } catch (e) {
+        toast(e.message || "حدث خطأ أثناء تشغيل الروبوت");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ شغّل المراجعة الآن";
+      }
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>
