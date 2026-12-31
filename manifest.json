@@ -1,0 +1,16 @@
+{
+  "name": "بارتيتو | منصة المهام والعروض",
+  "short_name": "بارتيتو",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#140d18",
+  "theme_color": "#140d18",
+  "icons": [
+    {
+      "src": "./logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
